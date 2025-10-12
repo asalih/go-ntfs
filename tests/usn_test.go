@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/alecthomas/assert"
-	"www.velocidex.com/golang/go-ntfs/parser"
+	"github.com/asalih/go-ntfs/parser"
 )
 
 type OffsetReader struct {

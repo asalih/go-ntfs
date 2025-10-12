@@ -6,9 +6,9 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/asalih/go-ntfs/parser"
 	"github.com/olekukonko/tablewriter"
 	kingpin "gopkg.in/alecthomas/kingpin.v2"
-	"www.velocidex.com/golang/go-ntfs/parser"
 )
 
 var (

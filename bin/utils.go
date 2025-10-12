@@ -1,8 +1,6 @@
 package main
 
-import (
-	"www.velocidex.com/golang/go-ntfs/parser"
-)
+import "github.com/asalih/go-ntfs/parser"
 
 func GetMFTEntry(ntfs_ctx *parser.NTFSContext, filename string) (*parser.MFT_ENTRY, error) {
 	mft_idx, _, _, _, err := parser.ParseMFTId(filename)

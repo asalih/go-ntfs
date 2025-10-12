@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/asalih/go-ntfs/parser"
 	"github.com/davecgh/go-spew/spew"
 	"github.com/sebdah/goldie"
 	"github.com/stretchr/testify/assert"
-	"www.velocidex.com/golang/go-ntfs/parser"
 )
 
 func split(message string) interface{} {

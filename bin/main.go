@@ -3,8 +3,8 @@ package main
 import (
 	"os"
 
+	"github.com/asalih/go-ntfs/parser"
 	kingpin "gopkg.in/alecthomas/kingpin.v2"
-	"www.velocidex.com/golang/go-ntfs/parser"
 )
 
 type CommandHandler func(command string) bool
