@@ -42,6 +42,10 @@ func (self *NTFSContext) Stats() *ordereddict.Dict {
 		Set("SummaryCache", self.mft_summary_cache.Stats())
 }
 
+func NewNTFSContext(image io.ReaderAt, name string) *NTFSContext {
+	return newNTFSContext(image, name)
+}
+
 func newNTFSContext(image io.ReaderAt, name string) *NTFSContext {
 	STATS.Inc_NTFSContext()
 	mft_cache, _ := NewLRU(1000, nil, name)
