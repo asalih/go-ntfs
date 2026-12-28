@@ -65,12 +65,15 @@ func doCAT() {
 	buf := make([]byte, 1024*1024*10)
 	offset := *cat_command_offset
 	for {
-		n, _ := data.ReadAt(buf, offset)
+		n, err := data.ReadAt(buf, offset)
+		fd.Write(buf[:n])
+		offset += int64(n)
+		if err != nil && err != io.EOF {
+			kingpin.FatalIfError(err, "Can not read stream")
+		}
 		if n == 0 {
 			return
 		}
-		fd.Write(buf[:n])
-		offset += int64(n)
 	}
 }
 
