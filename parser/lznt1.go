@@ -14,6 +14,12 @@ package parser
 import (
 	"encoding/binary"
 	"errors"
+	"math"
+)
+
+const (
+	// The uncompressed size of all the chunks but the last one.
+	LZNT1_CHUNK_SIZE = 4096
 )
 
 var (
@@ -23,6 +29,8 @@ var (
 
 	shiftTooLargeError = errors.New(
 		"Decompression error - shift is too large")
+	chunkTooLargeError = errors.New(
+		"Decompression error - chunk is too large")
 	blockTooSmallError = errors.New("Block too small!")
 )
 
@@ -39,17 +47,21 @@ func get_displacement(offset uint16) byte {
 }
 
 func LZNT1Decompress(in []byte) ([]byte, error) {
+	return lznt1Decompress(in, math.MaxInt32)
+}
+
+// Stops when there is enough data for max_size.
+func lznt1Decompress(in []byte, max_size int) ([]byte, error) {
 	debugLZNT1Decompress("LZNT1Decompress in:\n%s\n", debugHexDump(in))
 
 	// Index into the in buffer
 	i := 0
-	out := []byte{}
+	out := make([]byte, 0, CapInt64(int64(max_size), 16*LZNT1_CHUNK_SIZE))
 
 	for {
-		if len(in) < i+2 {
+		if len(in) < i+2 || len(out) >= max_size {
 			break
 		}
-		uncompressed_chunk_offset := len(out)
 		block_offset := i
 
 		block_header := binary.LittleEndian.Uint16(in[i:])
@@ -63,9 +75,15 @@ func LZNT1Decompress(in []byte) ([]byte, error) {
 			break
 		}
 
-		if len(in) < i+size {
+		if len(in) < block_end {
 			return nil, blockTooSmallError
 		}
+
+		// Only the last chunk can be short, others are padded.
+		for len(out)%LZNT1_CHUNK_SIZE != 0 {
+			out = append(out, 0)
+		}
+		uncompressed_chunk_offset := len(out)
 
 		if block_header&COMPRESSED_MASK != 0 {
 			for i < block_end {
@@ -80,6 +98,10 @@ func LZNT1Decompress(in []byte) ([]byte, error) {
 						i++
 
 					} else {
+						if i+2 > block_end {
+							return out, blockTooSmallError
+						}
+
 						pointer := binary.LittleEndian.Uint16(in[i:])
 						i += 2
 
@@ -88,19 +110,23 @@ func LZNT1Decompress(in []byte) ([]byte, error) {
 						symbol_offset := int(pointer>>(12-displacement)) + 1
 						symbol_length := int(pointer&(0xFFF>>displacement)) + 2
 						start_offset := len(out) - symbol_offset
+						if start_offset < uncompressed_chunk_offset {
+							debugLZNT1Decompress(
+								"start_offset %v, pointer %v, displacement %v out\n %v\n",
+								start_offset, pointer, displacement,
+								debugHexDump(out))
+							return out, shiftTooLargeError
+						}
+
 						for j := 0; j < symbol_length+1; j++ {
-							idx := start_offset + j
-							if idx < 0 || idx >= len(out) {
-								debugLZNT1Decompress(
-									"idx %v, pointer %v, displacement %v out\n %v\n",
-									idx, pointer, displacement,
-									debugHexDump(out))
-								return out, shiftTooLargeError
-							}
-							out = append(out, out[idx])
+							out = append(out, out[start_offset+j])
 						}
 					}
 					header >>= 1
+				}
+
+				if len(out)-uncompressed_chunk_offset > LZNT1_CHUNK_SIZE {
+					return out, chunkTooLargeError
 				}
 			}
 

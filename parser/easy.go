@@ -543,13 +543,19 @@ func joinAllVCNs(ntfs *NTFSContext, vcns []*NTFS_ATTRIBUTE) []*MappedReader {
 	flags := vcns[0].Flags()
 
 	if IsCompressed(flags) { // YK - all Sparse files are not compressed!
+		compressed_reader := NewCompressedRangeReader(runs,
+			ntfs.ClusterSize, ntfs.DiskReader,
+			compression_unit_size)
+
+		// Only the initialized range is read from the runs, so all of
+		// it must be there.
+		compressed_reader.is_complete = true
+
 		reader = &MappedReader{
 			ClusterSize: 1,
 			FileOffset:  0,
 			Length:      initialized_size,
-			Reader: NewCompressedRangeReader(runs,
-				ntfs.ClusterSize, ntfs.DiskReader,
-				compression_unit_size),
+			Reader:      compressed_reader,
 		}
 
 	} else {
