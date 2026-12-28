@@ -432,8 +432,9 @@ func GetAllVCNs(ntfs *NTFSContext,
 
 	for {
 		selected_attribute, err = findNextVCN(attributes, selected_attribute)
-		// Protect ourselves from cycles.
-		if err != nil || len(result) > 20 {
+		// Protect ourselves from cycles - there can not be more VCNs
+		// than attributes.
+		if err != nil || len(result) >= len(attributes) {
 			break
 		}
 
@@ -444,14 +445,16 @@ func GetAllVCNs(ntfs *NTFSContext,
 }
 
 func findNextVCN(attributes []*attrInfo, selected_attribute *attrInfo) (*attrInfo, error) {
-	// Make sure the vcns make sense
-	if selected_attribute.vcn_end <= selected_attribute.vcn_start {
+	// Make sure the vcns make sense. A part can have only one cluster.
+	if selected_attribute.vcn_end < selected_attribute.vcn_start {
 		return nil, FILE_NOT_FOUND_ERROR
 	}
 
 	for _, attr := range attributes {
-		if attr.attr_type == attr.attr_type &&
+		if attr.attr_type == selected_attribute.attr_type &&
+			!attr.resident &&
 			attr.vcn_start == selected_attribute.vcn_end+1 &&
+			attr.vcn_start > selected_attribute.vcn_start &&
 			attr.attr_name == selected_attribute.attr_name {
 			return attr, nil
 		}
