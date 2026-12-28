@@ -74,7 +74,11 @@ func ExtractI30List(ntfs *NTFSContext, mft_entry *MFT_ENTRY) []*FileInfo {
 			}
 
 		case ATTR_TYPE_INDEX_ALLOCATION:
-			attr_reader := attr.Data(ntfs)
+			attr_reader, err := openIndexAllocation(ntfs, mft_entry, attr)
+			if err != nil {
+				continue
+			}
+
 			results = append(results,
 				ExtractI30ListFromStream(ntfs,
 					attr_reader,

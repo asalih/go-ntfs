@@ -229,7 +229,11 @@ func (self *MFT_ENTRY) DirNodes(ntfs *NTFSContext) []*INDEX_NODE_HEADER {
 			result = append(result, index_root.Node())
 
 		case ATTR_TYPE_INDEX_ALLOCATION:
-			attr_reader := attr.Data(ntfs)
+			attr_reader, err := openIndexAllocation(ntfs, self, attr)
+			if err != nil {
+				continue
+			}
+
 			for i := int64(0); i < int64(attr.DataSize()); i += 0x1000 {
 				index_root, err := DecodeSTANDARD_INDEX_HEADER(
 					ntfs, attr_reader, i, 0x1000)
@@ -241,6 +245,19 @@ func (self *MFT_ENTRY) DirNodes(ntfs *NTFSContext) []*INDEX_NODE_HEADER {
 
 	}
 	return result
+}
+
+// A large index can be split into several VCN attributes. Only the
+// first one contains the size of the stream, so the first one opens the
+// joined stream and the others are skipped.
+func openIndexAllocation(ntfs *NTFSContext,
+	mft_entry *MFT_ENTRY, attr *NTFS_ATTRIBUTE) (RangeReaderAt, error) {
+	if !attr.IsResident() && attr.Runlist_vcn_start() != 0 {
+		return nil, notAvailableError
+	}
+
+	return OpenStream(ntfs, mft_entry, attr.Type().Value,
+		attr.Attribute_id(), attr.Name())
 }
 
 type GenericRun struct {
